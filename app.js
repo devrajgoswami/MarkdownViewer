@@ -16,6 +16,11 @@ const toggleEditorButton = document.getElementById("toggle-editor");
 const themeButton = document.getElementById("toggle-theme");
 const main = document.getElementById("main");
 const overlay = document.getElementById("drop-overlay");
+const recentToggle = document.getElementById("recent-toggle");
+const recentMenu = document.getElementById("recent-menu");
+const recentList = document.getElementById("recent-list");
+const recentEmpty = document.getElementById("recent-empty");
+const clearRecentButton = document.getElementById("clear-recent");
 
 const supportsFsAccess = "showOpenFilePicker" in window && "showSaveFilePicker" in window;
 
@@ -84,6 +89,126 @@ function isAbort(err) {
   return err && err.name === "AbortError";
 }
 
+function addToHistory({ id, handle = fileHandle, file } = {}) {
+  if (fileName === null) return;
+  RecentDocuments.record({ id, name: fileName, content: editor.value, handle, file })
+    .catch((err) => console.warn("Could not update recent documents.", err));
+}
+
+function openDocument(content, name, handle, file) {
+  setDocument(content, name, handle);
+  addToHistory({ file });
+}
+
+async function ensurePermission(handle, mode) {
+  const options = { mode };
+  return (await handle.queryPermission(options)) === "granted" ||
+    (await handle.requestPermission(options)) === "granted";
+}
+
+async function openRecent(id) {
+  closeRecentMenu();
+  if (!confirmDiscard()) return;
+  let entry;
+  try {
+    entry = await RecentDocuments.get(id);
+  } catch (err) {
+    alert(`Could not read recent documents: ${err.message}`);
+    return;
+  }
+  if (!entry) {
+    alert("That document is no longer in the recent history.");
+    return;
+  }
+  if (entry.handle) {
+    try {
+      if (!(await ensurePermission(entry.handle, "read"))) throw new Error("permission was denied");
+      const file = await entry.handle.getFile();
+      setDocument(await file.text(), file.name, entry.handle);
+      addToHistory({ id: entry.id, file });
+      return;
+    } catch (err) {
+      if (!confirm(`Could not read "${entry.name}" from disk (${err.message}).\n\nOpen the copy saved in history instead?`)) return;
+    }
+  }
+  setDocument(entry.content, entry.name, null);
+  addToHistory({ id: entry.id, handle: entry.handle });
+}
+
+function formatOpenedAt(timestamp) {
+  return new Date(timestamp).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "medium" });
+}
+
+function renderRecentEntry(entry, duplicateName) {
+  const item = document.createElement("li");
+
+  const openButton = document.createElement("button");
+  openButton.type = "button";
+  openButton.className = "recent-open";
+  const size = entry.size ?? new Blob([entry.content]).size;
+  const details = [
+    `${entry.handle ? "Linked file" : "Saved copy"} · ${size.toLocaleString()} bytes`,
+    `Modified: ${entry.lastModified === undefined ? "Unknown" : formatOpenedAt(entry.lastModified)}`,
+    `Last opened/saved: ${formatOpenedAt(entry.openedAt)}`,
+  ];
+  if (duplicateName) details.push(`Entry: ${entry.id.slice(0, 8)}`);
+  const excerpt = entry.content.replace(/\s+/g, " ").trim().slice(0, 120);
+  openButton.title = [entry.name, ...details, `History ID: ${entry.id}`,
+    ...(excerpt ? [`Preview: ${excerpt}`] : [])].join("\n");
+  const name = document.createElement("span");
+  name.className = "recent-name";
+  name.textContent = entry.name;
+  openButton.append(name);
+  for (const detail of details) {
+    const meta = document.createElement("span");
+    meta.className = "recent-meta";
+    meta.textContent = detail;
+    openButton.append(meta);
+  }
+  openButton.addEventListener("click", () => openRecent(entry.id));
+
+  const removeButton = document.createElement("button");
+  removeButton.type = "button";
+  removeButton.className = "recent-remove";
+  removeButton.title = `Remove ${entry.name} from history`;
+  removeButton.setAttribute("aria-label", removeButton.title);
+  removeButton.textContent = "×";
+  removeButton.addEventListener("click", async () => {
+    await RecentDocuments.remove(entry.id).catch((err) => console.warn("Could not remove recent document.", err));
+    refreshRecentMenu();
+  });
+
+  item.append(openButton, removeButton);
+  return item;
+}
+
+async function refreshRecentMenu() {
+  let entries = [];
+  let failed = false;
+  try {
+    entries = await RecentDocuments.list();
+  } catch (err) {
+    console.warn("Could not load recent documents.", err);
+    failed = true;
+  }
+  recentList.replaceChildren(...entries.map((entry) =>
+    renderRecentEntry(entry, entries.some((other) => other.id !== entry.id && other.name === entry.name))));
+  recentEmpty.textContent = failed ? "Recent history is unavailable in this browser" : "No recent documents";
+  recentEmpty.hidden = entries.length > 0;
+  clearRecentButton.hidden = entries.length === 0;
+}
+
+async function openRecentMenu() {
+  await refreshRecentMenu();
+  recentMenu.hidden = false;
+  recentToggle.setAttribute("aria-expanded", "true");
+}
+
+function closeRecentMenu() {
+  recentMenu.hidden = true;
+  recentToggle.setAttribute("aria-expanded", "false");
+}
+
 function newFile() {
   if (!confirmDiscard()) return;
   setDocument("", null, null);
@@ -104,16 +229,14 @@ async function openFile() {
   try {
     const [handle] = await window.showOpenFilePicker({ types: FILE_TYPES });
     const file = await handle.getFile();
-    setDocument(await file.text(), file.name, handle);
+    openDocument(await file.text(), file.name, handle, file);
   } catch (err) {
     if (!isAbort(err)) alert(`Could not open file: ${err.message}`);
   }
 }
 
 async function writeToHandle(handle) {
-  const options = { mode: "readwrite" };
-  if ((await handle.queryPermission(options)) !== "granted" &&
-      (await handle.requestPermission(options)) !== "granted") {
+  if (!(await ensurePermission(handle, "readwrite"))) {
     throw new Error("Permission to write the file was denied.");
   }
   const writable = await handle.createWritable();
@@ -147,6 +270,7 @@ async function saveFileAs() {
     dirty = false;
     updateStatus();
     rememberDocument();
+    addToHistory();
   } catch (err) {
     if (!isAbort(err)) alert(`Could not save file: ${err.message}`);
   }
@@ -159,6 +283,7 @@ async function saveFile() {
     dirty = false;
     updateStatus();
     rememberDocument();
+    addToHistory();
   } catch (err) {
     if (!isAbort(err)) alert(`Could not save file: ${err.message}`);
   }
@@ -185,10 +310,25 @@ document.getElementById("save-file").addEventListener("click", saveFile);
 document.getElementById("save-file-as").addEventListener("click", saveFileAs);
 document.getElementById("close-file").addEventListener("click", closeFile);
 
+recentToggle.addEventListener("click", () => {
+  if (recentMenu.hidden) openRecentMenu();
+  else closeRecentMenu();
+});
+
+clearRecentButton.addEventListener("click", async () => {
+  if (!confirm("Clear the recent documents history?")) return;
+  await RecentDocuments.clear().catch((err) => console.warn("Could not clear recent documents.", err));
+  refreshRecentMenu();
+});
+
+document.addEventListener("click", (e) => {
+  if (!recentMenu.hidden && !e.target.closest(".recent")) closeRecentMenu();
+});
+
 fileInput.addEventListener("change", async () => {
   const file = fileInput.files[0];
   fileInput.value = "";
-  if (file) setDocument(await file.text(), file.name, null);
+  if (file) openDocument(await file.text(), file.name, null, file);
 });
 
 toggleEditorButton.addEventListener("click", () => {
@@ -202,6 +342,11 @@ themeButton.addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !recentMenu.hidden) {
+    closeRecentMenu();
+    recentToggle.focus();
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
     e.preventDefault();
     if (e.shiftKey) saveFileAs();
@@ -238,6 +383,7 @@ window.addEventListener("drop", async (e) => {
   if (!confirmDiscard()) return;
   const handle = handlePromise ? await handlePromise.catch(() => null) : null;
   setDocument(await file.text(), file.name, handle && handle.kind === "file" ? handle : null);
+  addToHistory({ file });
 });
 
 applyTheme(THEMES.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : "auto");

@@ -21,9 +21,17 @@
     <div class="actions">
       <button id="new-file" type="button" title="Create a new Markdown file">New</button>
       <button id="open-file" type="button" title="Open a Markdown file">Open</button>
+      <div class="recent">
+        <button id="recent-toggle" type="button" title="Open a recent document" aria-haspopup="true" aria-expanded="false" aria-controls="recent-menu">Recent ▾</button>
+        <div id="recent-menu" class="recent-menu" hidden>
+          <ul id="recent-list" aria-label="Recent documents"></ul>
+          <p id="recent-empty" hidden>No recent documents</p>
+          <button id="clear-recent" type="button" class="clear-recent">Clear history</button>
+        </div>
+      </div>
       <button id="save-file" type="button" title="Save (Ctrl+S)">Save</button>
       <button id="save-file-as" type="button" title="Save as a new file (Ctrl+Shift+S)">Save As</button>
-            <button id="close-file" type="button" title="Close the current document">Close</button>
+      <button id="close-file" type="button" title="Close the current document">Close</button>
       <button id="toggle-editor" type="button">Hide editor</button>
       <button id="toggle-theme" type="button" title="Switch theme">Theme: Auto</button>
       <input id="file-input" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden />
@@ -37,6 +45,7 @@
 
   <div id="drop-overlay" hidden>Drop a Markdown file to open it</div>
 
+  <script src="history.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -29,6 +29,7 @@ before it appears in the preview.
 | --- | --- |
 | **New** | Starts a blank `Untitled.md`. Use **Save** to name it and choose a destination. |
 | **Open** | Loads a file and displays its name in the toolbar and browser tab. |
+| **Recent** | Lists up to 10 recently opened or saved documents, newest first. Select one to reopen it, select **×** to remove it, or choose **Clear history**. |
 | **Save** | Writes to the current file when the browser has a writable file handle; otherwise acts like **Save As**. Shortcut: `Ctrl+S` or `Cmd+S`. |
 | **Save As** | Saves to a new name or location and makes that the current document. Shortcut: `Ctrl+Shift+S` or `Cmd+Shift+S`. |
 | **Close** | Clears the editor and preview back to a blank `Untitled.md`. It does not delete the file from disk or close the browser tab. |
@@ -46,6 +47,35 @@ If the viewer has no handle, **Save** opens a save picker in supported browsers.
 that API, such as Firefox and Safari, ask for a filename and download a copy instead of overwriting
 the original.
 
+## Recent documents
+
+Every time you open or save a named document, the viewer adds it to a local history stored in the
+browser's IndexedDB. The history never leaves your machine. Each entry is labelled:
+
+- **Linked file**: the browser supplied a file handle (Chrome and Edge). Reopening it reads the
+  current contents from disk, and **Save** writes back to that file. The browser may ask you to
+  grant access again after a relaunch.
+- **Saved copy**: there is no file handle (for example, in Firefox or Safari). Reopening it loads
+  the content as it was when you last opened or saved it.
+
+Every entry also keeps a copy of the document as it was last opened or saved. If a linked file has
+been moved, deleted, or access is denied, the viewer offers to open that copy instead. The same
+linked file is matched by its file handle, and only the 10 most recent entries are kept.
+
+### Identifying recent documents
+
+The list shows the filename, linked-file or saved-copy status, size in bytes, last modification
+time when available, and last opened/saved time. Same-named entries also show a short history ID.
+Hover over an entry for the full filename, all metadata, its complete history ID, and a short
+content preview, even if the list truncates a detail. Metadata reflects the last open or save,
+not live changes on disk; older entries may have an unknown modification time.
+
+Different linked files with the same name stay separate because their handles identify them.
+Without handles, the viewer matches copies by name, contents, and available modification time.
+Copies with different contents or modification times stay separate; identical copies cannot
+reliably be distinguished. Downloaded copies use the saved text's size and may have no known
+modification time. Browsers do not expose absolute paths, and no folder selection is needed.
+
 ## What returns on relaunch
 
 The viewer keeps one named document's text, filename, and unsaved status in browser-local storage.
@@ -61,5 +91,6 @@ URLs may still be fetched by the browser when shown in the preview.
 ## Project files
 
 - [index.html](./index.html): toolbar, editor, preview, and dependency loading.
-- [app.js](./app.js): Markdown rendering, file operations, draft restoration, and theme controls.
+- [app.js](./app.js): Markdown rendering, file operations, draft restoration, the Recent menu, and theme controls.
+- [history.js](./history.js): IndexedDB storage for the recent documents history.
 - [styles.css](./styles.css): responsive layout, preview styling, and theme palettes.
