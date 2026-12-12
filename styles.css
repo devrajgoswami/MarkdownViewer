@@ -232,6 +232,7 @@ button, select {
 
 button:hover { background: var(--button-hover); }
 select:hover { background: var(--button-hover); }
+#sync-scroll[aria-pressed="true"] { border-color: var(--accent); }
 
 .actions > button, .recent > button, .clear-recent, .code-copy {
   display: inline-flex;
@@ -425,12 +426,15 @@ main.resizing #preview-pane { pointer-events: none; }
 }
 
 #preview {
-  flex: 1;
+  /* A zero-length basis keeps WebKit from expanding the pane to its content. */
+  flex: 1 1 0px;
   min-height: 0;
   overflow: auto;
   padding: 1rem 2rem;
   background: var(--bg);
 }
+
+main.sync-scroll:not(.preview-only) #preview { overflow-anchor: none; }
 
 #preview :is(h1, h2, h3, h4, h5, h6)[id] { scroll-margin-block-start: 1rem; }
 

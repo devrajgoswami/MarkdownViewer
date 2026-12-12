@@ -68,6 +68,9 @@ Markdown source. [Highlight.js](https://highlightjs.org/) handles syntax colorin
   Select **Hide editor** to fill the browser window below the toolbar with the preview, or
   **Show editor** to return to the editing layout.
   On short windows, scroll past the toolbar to reach the panes.
+  Select **Sync scroll** to align the editor and preview by Markdown section; scrolling either
+  pane moves the other. Alignment updates when preview content changes. The setting is remembered
+  and can be turned off for independent scrolling.
 - Use the **Mode** button to cycle through **Light**, **Dark**, and **Auto**. Auto follows your
   system appearance.
 - Choose **Classic**, **Ocean**, **Forest**, **Sunset**, or **Lavender** from the **Theme** dropdown.

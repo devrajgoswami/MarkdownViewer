@@ -560,6 +560,80 @@ test("E2 preview fills the window when the editor is hidden and restores on relo
   await expect(app.editor).toBeVisible();
 });
 
+test("E5 synchronized scrolling follows Markdown sections in both directions and persists", async ({ app }) => {
+  await app.page.setViewportSize({ width: 1100, height: 720 });
+  await app.start();
+  const lines = (label, count) => Array.from({ length: count }, (_, index) =>
+    `${label} paragraph line ${index + 1}.`).join("\n");
+  await app.editor.fill([
+    "# First",
+    lines("First", 28),
+    "```markdown",
+    "# Not a section",
+    "```",
+    "<!--\n## Not rendered\n-->",
+    `<details>\n<summary>Extra content</summary>\n\n${lines("Extra", 16).replaceAll("\n", "\n\n")}\n\n</details>`,
+    "## Second",
+    lines("Second", 34),
+    "<h2>\nHTML heading\n</h2>",
+    "Third\n-----",
+    lines("Third", 30).replaceAll("\n", "\n\n"),
+  ].join("\n\n"));
+  await expect(app.preview.getByRole("heading", { name: "Third" })).toBeVisible();
+  const sync = app.page.locator("#sync-scroll");
+  await expect(sync).toHaveAttribute("aria-pressed", "false");
+  await sync.click();
+  await expect(sync).toHaveAttribute("aria-pressed", "true");
+
+  await app.preview.getByText("Extra content", { exact: true }).click();
+  await expect(app.preview.getByText("Extra paragraph line 16.", { exact: true })).toBeVisible();
+  await app.page.evaluate(async () => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const offset = editor.value.indexOf("## Second");
+    const range = document.createRange();
+    range.setStart(editorHighlights.firstChild, offset);
+    range.setEnd(editorHighlights.firstChild, offset + 1);
+    const headingTop = range.getBoundingClientRect().top - editor.getBoundingClientRect().top + editor.scrollTop;
+    editor.scrollTop = Math.max(0, headingTop - 16);
+  });
+  const secondTop = () => app.page.evaluate(() => {
+    const heading = [...preview.querySelectorAll("h2")].find((item) => item.textContent === "Second");
+    return heading.getBoundingClientRect().top - preview.getBoundingClientRect().top;
+  });
+  await expect.poll(secondTop).toBeGreaterThan(-20);
+  await expect.poll(secondTop).toBeLessThan(100);
+
+  const sourceTop = () => app.page.evaluate(() => {
+    const offset = editor.value.indexOf("Third\n-----");
+    const range = document.createRange();
+    range.setStart(editorHighlights.firstChild, offset);
+    range.setEnd(editorHighlights.firstChild, offset + 1);
+    return range.getBoundingClientRect().top - editor.getBoundingClientRect().top;
+  });
+  expect(await sourceTop()).toBeGreaterThan(100);
+  await app.click("toc-toggle");
+  await app.page.locator("#toc-list").getByRole("link", { name: "Third", exact: true }).click();
+  await expect(app.page).toHaveURL(/#heading-third$/);
+  await expect(app.page.locator("#toc-panel")).toBeHidden();
+  await expect.poll(sourceTop).toBeGreaterThan(-20);
+  await expect.poll(sourceTop).toBeLessThan(100);
+
+  await app.page.reload();
+  await expect(sync).toHaveAttribute("aria-pressed", "true");
+  await expect(app.editor).toHaveValue(/Third/);
+  await expect(app.preview.getByRole("heading", { name: "Third" })).toBeVisible();
+  await sync.click();
+  await expect(sync).toHaveAttribute("aria-pressed", "false");
+  const scrollPositions = await app.page.evaluate(async () => {
+    const before = { source: editor.scrollTop, preview: preview.scrollTop };
+    editor.scrollTop = before.source === 0 ? editor.scrollHeight : 0;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return { before, after: { source: editor.scrollTop, preview: preview.scrollTop } };
+  });
+  expect(scrollPositions.after.source).not.toBe(scrollPositions.before.source);
+  expect(scrollPositions.after.preview).toBe(scrollPositions.before.preview);
+});
+
 test("E3 pointer and keyboard resizing clamp, reset, reorient and persist", async ({ app }) => {
   await app.page.setViewportSize({ width: 1100, height: 800 });
   await app.start();

@@ -52,6 +52,7 @@ const codeActionsTemplate = document.getElementById("code-actions-template");
 const fileInput = document.getElementById("file-input");
 const fileNameLabel = document.getElementById("file-name");
 const toggleEditorButton = document.getElementById("toggle-editor");
+const syncScrollButton = document.getElementById("sync-scroll");
 const modeButton = document.getElementById("toggle-mode");
 const colorThemeSelect = document.getElementById("color-theme");
 const main = document.getElementById("main");
@@ -88,6 +89,9 @@ let seenImages = new Set();
 let approvedImages = new Set();
 let imageJob;
 let imageView;
+let scrollSyncEnabled = false;
+let scrollSyncStops;
+let expectedSyncedScroll;
 let renderTimer;
 let previewWorker;
 let previewWorkerSource;
@@ -299,6 +303,8 @@ async function render() {
         await applyPreview(data, marker, sanitizer, () => previewJob === job);
         if (previewJob !== job) return;
         renderedSource = source;
+        invalidateScrollSyncStops();
+        syncScrollPosition(editor, preview);
         job.finish(true);
       } catch (error) {
         fail(error);
@@ -360,6 +366,149 @@ function restoreDisclosures(content) {
     disclosureDefaults.set(details, authored);
     if (previous?.authored === authored) details.open = previous.open;
   }
+}
+
+function normalizeSectionTitle(title) {
+  return title.replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
+    .replace(/[*_~`]/g, "").replace(/\\(.)/g, "$1")
+    .replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+function sourceHeadings(source) {
+  const lines = source.split("\n");
+  const headings = [];
+  const headingLines = new Set();
+  let offset = 0;
+  let fenceCharacter;
+  let fenceLength = 0;
+  const add = (title, position, linePosition = position) => {
+    headings.push({ title: normalizeSectionTitle(title), position });
+    headingLines.add(linePosition);
+  };
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const quote = /^(?: {0,3}> ?)+/.exec(line)?.[0] ?? "";
+    const text = line.slice(quote.length);
+    const fenceMatch = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(text);
+    const fence = fenceMatch?.[1];
+    if (fenceCharacter) {
+      if (fence?.[0] === fenceCharacter && fence.length >= fenceLength && !fenceMatch[2].trim()) {
+        fenceCharacter = undefined;
+        fenceLength = 0;
+      }
+      offset += line.length + 1;
+      continue;
+    }
+    if (fence) {
+      fenceCharacter = fence[0];
+      fenceLength = fence.length;
+      offset += line.length + 1;
+      continue;
+    }
+    const htmlHeading = /<h[1-6]\b[^>]*>(.*?)<\/h[1-6]\s*>/i.exec(text);
+    if (htmlHeading) {
+      add(htmlHeading[1], offset + quote.length + htmlHeading.index, offset);
+    } else {
+      const atx = /^ {0,3}(#{1,6})(?:[ \t]+(.*)|[ \t]*)$/.exec(text);
+      if (atx) {
+        const title = (atx[2] ?? "").replace(/[ \t]+#+[ \t]*$/, "").trim();
+        const titleStart = atx[2] ? text.indexOf(atx[2], atx.index + atx[1].length) : atx.index + atx[1].length;
+        add(title, offset + quote.length + Math.max(titleStart, 0), offset);
+      } else if (/^ {0,3}(?:=+|-+)\s*$/.test(text) && index > 0) {
+        const previous = lines[index - 1];
+        const previousTitle = previous.replace(/^(?: {0,3}> ?)+/, "").trim();
+        const previousOffset = offset - previous.length - 1;
+        if (previousTitle && !headingLines.has(previousOffset)) {
+          add(previousTitle, previousOffset + previous.indexOf(previousTitle), previousOffset);
+        }
+      }
+    }
+    offset += line.length + 1;
+  }
+  return headings;
+}
+
+function maxScroll(element) {
+  return Math.max(0, element.scrollHeight - element.clientHeight);
+}
+
+function invalidateScrollSyncStops() {
+  scrollSyncStops = undefined;
+}
+
+function measureScrollSyncStops(sourceMax, previewMax) {
+  ensureEditorMirror();
+  syncHighlights();
+  const headingsByTitle = new Map();
+  for (const [index, element] of Array.from(preview.querySelectorAll("h1, h2, h3, h4, h5, h6")).entries()) {
+    if (!element.getClientRects().length) continue;
+    const title = normalizeSectionTitle(element.textContent);
+    if (!headingsByTitle.has(title)) headingsByTitle.set(title, []);
+    headingsByTitle.get(title).push({ index, element });
+  }
+  for (const headings of headingsByTitle.values()) headings.reverse();
+  const stops = [{ source: 0, preview: 0 }];
+  const text = editorHighlights.firstChild;
+  const sourceOrigin = editorHighlights.getBoundingClientRect().top - editorHighlights.scrollTop;
+  const previewOrigin = preview.getBoundingClientRect().top - preview.scrollTop;
+  const range = document.createRange();
+  let next = 0;
+  for (const heading of sourceHeadings(renderedSource)) {
+    const matches = headingsByTitle.get(heading.title);
+    while (matches?.length && matches.at(-1).index < next) matches.pop();
+    const match = matches?.pop();
+    if (!match || heading.position >= text.length) continue;
+    next = match.index + 1;
+    range.setStart(text, heading.position);
+    range.setEnd(text, heading.position + 1);
+    const sourcePosition = range.getBoundingClientRect().top - sourceOrigin;
+    const previewPosition = match.element.getBoundingClientRect().top - previewOrigin;
+    const previous = stops[stops.length - 1];
+    if (sourcePosition > previous.source + 1 && previewPosition > previous.preview + 1 &&
+        sourcePosition < sourceMax && previewPosition < previewMax) {
+      stops.push({ source: sourcePosition, preview: previewPosition });
+    }
+  }
+  stops.push({ source: sourceMax, preview: previewMax });
+  return stops;
+}
+
+function mapScrollPosition(position, from, to) {
+  for (let index = 1; index < scrollSyncStops.length; index++) {
+    const start = scrollSyncStops[index - 1];
+    const end = scrollSyncStops[index];
+    if (position > end[from] && index < scrollSyncStops.length - 1) continue;
+    const distance = end[from] - start[from];
+    const progress = distance > 0 ? Math.min(1, Math.max(0, (position - start[from]) / distance)) : 0;
+    return start[to] + (end[to] - start[to]) * progress;
+  }
+  return position;
+}
+
+function syncScrollPosition(source, target) {
+  if (!scrollSyncEnabled || main.classList.contains("preview-only")) return;
+  if (renderedSource !== editor.value) return;
+  if (expectedSyncedScroll?.element === source && Math.abs(source.scrollTop - expectedSyncedScroll.position) < 1) {
+    expectedSyncedScroll = undefined;
+    return;
+  }
+  expectedSyncedScroll = undefined;
+  const sourceMax = maxScroll(editor);
+  const previewMax = maxScroll(preview);
+  if (!sourceMax || !previewMax) return;
+  if (scrollSyncStops?.at(-1).source !== sourceMax || scrollSyncStops?.at(-1).preview !== previewMax) {
+    scrollSyncStops = measureScrollSyncStops(sourceMax, previewMax);
+  }
+  const from = source === editor ? "source" : "preview";
+  const to = source === editor ? "preview" : "source";
+  const position = mapScrollPosition(source.scrollTop, from, to);
+  if (Math.abs(target.scrollTop - position) < 1) return;
+  target.scrollTop = position;
+  expectedSyncedScroll = { element: target, position: target.scrollTop };
 }
 
 async function applyPreview({ html, fences }, marker, sanitizer, current) {
@@ -461,6 +610,7 @@ function clearImageView(block = false) {
   if (imageView) {
     if (block) {
       for (const { image, placeholder } of imageView.displayed) image.replaceWith(placeholder);
+      invalidateScrollSyncStops();
     }
     for (const url of imageView.urls) URL.revokeObjectURL(url);
     imageView.cancel();
@@ -588,6 +738,7 @@ function trackPreviewImages(images, omitted = 0) {
       image.replaceWith(placeholder);
     } finally {
       view.pending--;
+      if (current()) invalidateScrollSyncStops();
     }
   });
   for (const [url, slots] of groups) {
@@ -664,6 +815,7 @@ function trackPreviewImages(images, omitted = 0) {
           placeholder.title = error.message;
         } finally {
           view.pending--;
+          if (current()) invalidateScrollSyncStops();
         }
       }));
     }));
@@ -953,10 +1105,7 @@ function matchRange(index) {
 
 function renderHighlights() {
   const page = Math.floor(findCurrent / HIGHLIGHT_PAGE_SIZE);
-  if (!editorHighlights.firstChild) {
-    const text = editor.value;
-    editorHighlights.textContent = text + (text.endsWith("\n") || !text ? " " : "");
-  }
+  ensureEditorMirror();
   if (window.CSS?.highlights && window.Highlight) {
     if (renderedFindPage !== page) {
       const first = page * HIGHLIGHT_PAGE_SIZE;
@@ -973,8 +1122,15 @@ function renderHighlights() {
   syncHighlights();
 }
 
+function ensureEditorMirror() {
+  if (editorHighlights.firstChild) return;
+  const text = editor.value;
+  editorHighlights.textContent = text + (text.endsWith("\n") || !text ? " " : "");
+}
+
 function syncHighlights() {
-  if (findBar.hidden) return;
+  if (findBar.hidden && !scrollSyncEnabled) return;
+  if (!editorHighlights.firstChild) return;
   editorHighlights.style.width = `${editor.clientWidth}px`;
   editorHighlights.style.height = `${editor.clientHeight}px`;
   editorHighlights.scrollTop = editor.scrollTop;
@@ -1381,6 +1537,8 @@ function setDocument(content, name, handle, { unsaved = false, format, bytes = n
   showNotice(fileNotice);
   dismissDownload();
   editor.value = content;
+  clearHighlights();
+  invalidateScrollSyncStops();
   fileName = name;
   fileHandle = handle;
   fileFormat = validFormat(format);
@@ -1889,6 +2047,10 @@ function applyPalette(palette) {
 editor.addEventListener("input", () => {
   revision++;
   abortPendingOpenTransactions();
+  if (scrollSyncEnabled) {
+    if (findBar.hidden) editorHighlights.replaceChildren();
+    invalidateScrollSyncStops();
+  }
   if (imageJob) imageJob.paused = true;
   if (pendingDownload) updateDownloadDetails();
   if (!dirty) {
@@ -1971,8 +2133,18 @@ replaceInput.addEventListener("keydown", (e) => {
   replaceMatches(e.ctrlKey || e.metaKey);
 });
 
-editor.addEventListener("scroll", syncHighlights);
-new ResizeObserver(syncHighlights).observe(editor);
+editor.addEventListener("scroll", () => {
+  syncHighlights();
+  syncScrollPosition(editor, preview);
+});
+preview.addEventListener("scroll", () => syncScrollPosition(preview, editor));
+preview.addEventListener("toggle", invalidateScrollSyncStops, true);
+const scrollSyncResizeObserver = new ResizeObserver(() => {
+  syncHighlights();
+  invalidateScrollSyncStops();
+});
+scrollSyncResizeObserver.observe(editor);
+scrollSyncResizeObserver.observe(preview);
 
 tocToggle.addEventListener("click", () => {
   const open = tocPanel.hidden;
@@ -2028,6 +2200,19 @@ toggleEditorButton.addEventListener("click", () => {
   rememberLayout();
 });
 
+function setScrollSync(enabled, persist = true) {
+  scrollSyncEnabled = enabled;
+  main.classList.toggle("sync-scroll", enabled);
+  syncScrollButton.setAttribute("aria-pressed", String(enabled));
+  expectedSyncedScroll = undefined;
+  invalidateScrollSyncStops();
+  if (enabled) syncScrollPosition(editor, preview);
+  else if (findBar.hidden) editorHighlights.replaceChildren();
+  if (persist) rememberLayout();
+}
+
+syncScrollButton.addEventListener("click", () => setScrollSync(!scrollSyncEnabled));
+
 function readLayout() {
   try {
     const layout = JSON.parse(localStorage.getItem(LAYOUT_KEY));
@@ -2039,7 +2224,11 @@ function readLayout() {
 
 function rememberLayout() {
   try {
-    localStorage.setItem(LAYOUT_KEY, JSON.stringify({ split: splitSize, editorHidden: main.classList.contains("preview-only") }));
+    localStorage.setItem(LAYOUT_KEY, JSON.stringify({
+      split: splitSize,
+      editorHidden: main.classList.contains("preview-only"),
+      syncScroll: scrollSyncEnabled,
+    }));
   } catch (err) {
     console.warn("Could not remember the layout.", err);
   }
@@ -2049,6 +2238,8 @@ function setEditorHidden(hidden) {
   if (hidden) closeFind({ focusEditor: false });
   main.classList.toggle("preview-only", hidden);
   toggleEditorButton.querySelector(".button-label").textContent = hidden ? "Show editor" : "Hide editor";
+  invalidateScrollSyncStops();
+  if (!hidden) syncScrollPosition(preview, editor);
 }
 
 let splitSize = SPLIT_DEFAULT;
@@ -2250,6 +2441,7 @@ applyPalette(PALETTES.includes(document.documentElement.dataset.palette) ? docum
 const layout = readLayout();
 setSplit(Number.isFinite(layout.split) ? layout.split : SPLIT_DEFAULT);
 setEditorHidden(layout.editorHidden === true);
+setScrollSync(layout.syncScroll === true, false);
 updateSplitterOrientation();
 const initialDocumentId = documentId;
 const initialRevision = revision;

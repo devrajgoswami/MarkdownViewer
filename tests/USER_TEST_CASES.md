@@ -367,6 +367,17 @@ persists after reload.
 the editor retains usable space while Find is open; toolbar actions remain reachable.
 The preview still has a readable area when the toolbar fills the short viewport.
 
+### E5 — Synchronized scrolling
+
+1. Enable **Sync scroll** and move the editor to several Markdown headings and sections.
+2. Expand a disclosure above a heading, then scroll to that heading in the editor.
+3. Select a different heading from unpinned Contents to scroll the preview.
+4. Reload, confirm the preference is restored, then disable it and scroll independently.
+
+**Expected:** Both panes stay aligned within the corresponding section in either direction.
+Headings inside fenced code do not affect alignment, and disabling sync leaves the other pane
+where it is.
+
 ## F. Themes and printing
 
 ### F1 — Appearance modes and palettes
