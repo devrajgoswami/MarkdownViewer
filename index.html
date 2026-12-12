@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Markdown Viewer</title>
+  <script>
+    // Apply the saved theme before first paint to avoid a flash of the wrong theme.
+    document.documentElement.dataset.theme = localStorage.getItem("markdown-viewer:theme") || "auto";
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+</head>
+<body>
+  <header>
+    <div class="title">
+      <h1>Markdown Viewer</h1>
+      <span id="file-name" title="Current file">Untitled.md</span>
+    </div>
+    <div class="actions">
+      <button id="new-file" type="button" title="Create a new Markdown file">New</button>
+      <button id="open-file" type="button" title="Open a Markdown file">Open</button>
+      <button id="save-file" type="button" title="Save (Ctrl+S)">Save</button>
+      <button id="save-file-as" type="button" title="Save as a new file (Ctrl+Shift+S)">Save As</button>
+            <button id="close-file" type="button" title="Close the current document">Close</button>
+      <button id="toggle-editor" type="button">Hide editor</button>
+      <button id="toggle-theme" type="button" title="Switch theme">Theme: Auto</button>
+      <input id="file-input" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden />
+    </div>
+  </header>
+
+  <main id="main">
+    <textarea id="editor" spellcheck="false" aria-label="Markdown source"></textarea>
+    <article id="preview" class="markdown-body" aria-label="Rendered preview"></article>
+  </main>
+
+  <div id="drop-overlay" hidden>Drop a Markdown file to open it</div>
+
+  <script src="app.js"></script>
+</body>
+</html>

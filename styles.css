@@ -1,0 +1,181 @@
+* { box-sizing: border-box; }
+
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-subtle: #f6f8fa;
+  --fg: #1f2328;
+  --fg-muted: #59636e;
+  --border: #d0d7de;
+  --border-muted: #d8dee4;
+  --link: #0969da;
+  --code-bg: rgba(175, 184, 193, 0.2);
+  --header-bg: #24292f;
+  --header-fg: #ffffff;
+  --button-bg: #32383f;
+  --button-hover: #424a53;
+  --button-border: #57606a;
+  --accent: #f0b429;
+}
+
+/* Dark palette; duplicated for explicit dark mode and auto mode on a dark OS. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1117;
+  --bg-subtle: #161b22;
+  --fg: #e6edf3;
+  --fg-muted: #9198a1;
+  --border: #30363d;
+  --border-muted: #21262d;
+  --link: #4493f8;
+  --code-bg: rgba(101, 108, 118, 0.2);
+  --header-bg: #010409;
+  --header-fg: #e6edf3;
+  --button-bg: #21262d;
+  --button-hover: #30363d;
+  --button-border: #3d444d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] {
+    color-scheme: dark;
+    --bg: #0d1117;
+    --bg-subtle: #161b22;
+    --fg: #e6edf3;
+    --fg-muted: #9198a1;
+    --border: #30363d;
+    --border-muted: #21262d;
+    --link: #4493f8;
+    --code-bg: rgba(101, 108, 118, 0.2);
+    --header-bg: #010409;
+    --header-fg: #e6edf3;
+    --button-bg: #21262d;
+    --button-hover: #30363d;
+    --button-border: #3d444d;
+  }
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+body { display: flex; flex-direction: column; }
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  background: var(--header-bg);
+  color: var(--header-fg);
+}
+
+.title { display: flex; align-items: baseline; gap: 0.75rem; min-width: 0; }
+header h1 { font-size: 1.1rem; margin: 0; white-space: nowrap; }
+
+#file-name {
+  font-size: 0.85rem;
+  opacity: 0.8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#file-name.dirty { color: var(--accent); opacity: 1; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+button {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--button-border);
+  border-radius: 6px;
+  background: var(--button-bg);
+  color: var(--header-fg);
+  cursor: pointer;
+}
+
+button:hover { background: var(--button-hover); }
+
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 0;
+}
+
+main.preview-only { grid-template-columns: 1fr; }
+main.preview-only #editor { display: none; }
+
+#editor {
+  resize: none;
+  border: none;
+  border-right: 1px solid var(--border);
+  padding: 1rem;
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  font-size: 14px;
+  line-height: 1.5;
+  outline: none;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+#preview {
+  overflow: auto;
+  padding: 1rem 2rem;
+  background: var(--bg);
+}
+
+@media (max-width: 800px) {
+  main { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  #editor { border-right: none; border-bottom: 1px solid var(--border); }
+  main.preview-only { grid-template-rows: 1fr; }
+}
+
+/* Markdown content */
+.markdown-body { line-height: 1.6; }
+.markdown-body h1, .markdown-body h2 { border-bottom: 1px solid var(--border-muted); padding-bottom: 0.3em; }
+.markdown-body a { color: var(--link); }
+.markdown-body code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  background: var(--code-bg);
+  padding: 0.15em 0.35em;
+  border-radius: 4px;
+  font-size: 85%;
+}
+.markdown-body pre {
+  background: var(--bg-subtle);
+  padding: 1rem;
+  border-radius: 6px;
+  overflow: auto;
+}
+.markdown-body pre code { background: none; padding: 0; }
+.markdown-body blockquote {
+  margin: 0;
+  padding: 0 1em;
+  color: var(--fg-muted);
+  border-left: 0.25em solid var(--border);
+}
+.markdown-body table { border-collapse: collapse; }
+.markdown-body th, .markdown-body td { border: 1px solid var(--border); padding: 0.4em 0.8em; }
+.markdown-body tr:nth-child(even) { background: var(--bg-subtle); }
+.markdown-body img { max-width: 100%; }
+
+#drop-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  color: #fff;
+  background: rgba(9, 105, 218, 0.75);
+  pointer-events: none;
+}
+#drop-overlay[hidden] { display: none; }
