@@ -13,6 +13,9 @@
   <link rel="stylesheet" href="styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/highlight.min.js"
+    integrity="sha384-RH2xi4eIQ/gjtbs9fUXM68sLSi99C7ZWBRX1vDrVv6GQXRibxXLbwO2NGZB74MbU"
+    crossorigin="anonymous"></script>
 </head>
 <body>
   <header>
@@ -59,6 +62,13 @@
   </main>
 
   <div id="drop-overlay" hidden>Drop a Markdown file to open it</div>
+
+  <template id="code-actions-template">
+    <div class="code-actions">
+      <span class="code-copy-status" role="status"></span>
+      <button class="code-copy" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Copy code</span></button>
+    </div>
+  </template>
 
   <script src="history.js"></script>
   <script src="app.js"></script>

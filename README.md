@@ -9,7 +9,8 @@ Download or clone this repository, then open [index.html](./index.html) in a bro
 installation, build step, or local server. An internet connection is needed to load
 [Marked](https://github.com/markedjs/marked) and [DOMPurify](https://github.com/cure53/DOMPurify)
 from a CDN. Marked renders GitHub Flavored Markdown, and DOMPurify sanitizes the resulting HTML
-before it appears in the preview.
+before it appears in the preview. [Highlight.js](https://highlightjs.org/) also loads from the CDN
+for syntax coloring; code remains readable if that library is unavailable.
 
 ## Reading and editing
 
@@ -17,6 +18,10 @@ before it appears in the preview.
   and plain-text `.txt` files.
 - Type or paste Markdown in the editor. The preview updates as you type and supports headings,
   links, images, tables, task lists, blockquotes, and fenced code blocks.
+- Add a language after the opening fence (such as `js`, `python`, or `bash`) to highlight the
+  syntax in the preview. Unlabeled or unsupported languages stay plain. Select **Copy code** on
+  any fenced block to copy just its text, not the Markdown fences or formatting. If the browser
+  blocks clipboard access, select and copy the code manually.
 - On wide screens, the editor and preview sit side by side. On narrow screens, they stack.
   Drag the divider between them to resize the panes. When the divider has focus, the arrow keys
   move it (hold Shift for larger steps), **Home**/**End** jump to the limits, and **Enter** or a
@@ -49,8 +54,9 @@ also warn before you leave the page.
 
 Print includes unsaved edits without changing the open Markdown file or its save status. It uses
 the selected theme's light colors for headings, links, quotes, code, and tables on a white page.
-Classic prints in grayscale. The toolbar and editor are omitted. If background tints are missing,
-enable **Background graphics** or **Print backgrounds** in the browser's print settings.
+Classic prints in grayscale. The toolbar, editor, code copy controls, and syntax highlighting are
+omitted. If background tints are missing, enable **Background graphics** or **Print backgrounds**
+in the browser's print settings.
 Printed tables wrap at word boundaries rather than splitting words to squeeze columns. Very
 wide tables may need landscape orientation or a smaller print scale to fit the paper.
 

@@ -16,6 +16,7 @@ const FILE_TYPES = [
 
 const editor = document.getElementById("editor");
 const preview = document.getElementById("preview");
+const codeActionsTemplate = document.getElementById("code-actions-template");
 const fileInput = document.getElementById("file-input");
 const fileNameLabel = document.getElementById("file-name");
 const toggleEditorButton = document.getElementById("toggle-editor");
@@ -37,10 +38,58 @@ let fileHandle = null;
 let fileName = null;
 let dirty = false;
 
-marked.setOptions({ gfm: true, breaks: false });
+const highlighter = window.hljs;
+if (!highlighter) console.warn("Could not load syntax highlighting. Code blocks will display as plain text.");
+
+marked.use({
+  gfm: true,
+  breaks: false,
+  extensions: [{
+    name: "code",
+    renderer({ codeBlockStyle, lang, text }) {
+      if (codeBlockStyle === "indented") return false;
+      const code = document.createElement("code");
+      const language = lang?.match(/^\S+/)?.[0];
+      if (language) code.className = `language-${language}`;
+      code.textContent = text;
+      return `<div class="fenced-code"><pre>${code.outerHTML}</pre></div>\n`;
+    },
+  }],
+});
+
+function enhanceCodeBlock(code) {
+  const text = code.textContent;
+  const language = code.className.match(/^language-(\S+)$/)?.[1];
+  if (language && highlighter?.getLanguage(language)) {
+    code.innerHTML = DOMPurify.sanitize(highlighter.highlight(text, { language }).value, {
+      ALLOWED_TAGS: ["span"],
+      ALLOWED_ATTR: ["class"],
+    });
+  }
+
+  const actions = codeActionsTemplate.content.cloneNode(true);
+  const status = actions.querySelector(".code-copy-status");
+  let feedbackTimer;
+  actions.querySelector(".code-copy").addEventListener("click", async () => {
+    clearTimeout(feedbackTimer);
+    status.textContent = "";
+    try {
+      if (!navigator.clipboard) throw new Error("Clipboard access is unavailable in this browser context.");
+      await navigator.clipboard.writeText(text);
+      status.textContent = "Copied!";
+      feedbackTimer = setTimeout(() => { status.textContent = ""; }, 2000);
+    } catch (err) {
+      console.warn("Could not copy code to the clipboard.", err);
+      status.textContent = "Copy failed. Select and copy the code manually.";
+    }
+  });
+  code.closest(".fenced-code").prepend(actions);
+}
 
 function render() {
-  preview.innerHTML = DOMPurify.sanitize(marked.parse(editor.value));
+  const content = DOMPurify.sanitize(marked.parse(editor.value), { RETURN_DOM_FRAGMENT: true });
+  content.querySelectorAll(".fenced-code > pre > code").forEach(enhanceCodeBlock);
+  preview.replaceChildren(content);
 }
 
 function updateStatus() {
