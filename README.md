@@ -22,6 +22,9 @@ for syntax coloring; code remains readable if that library is unavailable.
   syntax in the preview. Unlabeled or unsupported languages stay plain. Select **Copy code** on
   any fenced block to copy just its text, not the Markdown fences or formatting. If the browser
   blocks clipboard access, select and copy the code manually.
+- Select **Contents** to open a live outline of the preview headings. Select a heading to jump
+  to it. Check **Keep visible** to dock the outline above the preview and leave it open as you
+  read. Select **Contents** again to hide it.
 - On wide screens, the editor and preview sit side by side. On narrow screens, they stack.
   Drag the divider between them to resize the panes. When the divider has focus, the arrow keys
   move it (hold Shift for larger steps), **Home**/**End** jump to the limits, and **Enter** or a
@@ -54,9 +57,9 @@ also warn before you leave the page.
 
 Print includes unsaved edits without changing the open Markdown file or its save status. It uses
 the selected theme's light colors for headings, links, quotes, code, and tables on a white page.
-Classic prints in grayscale. The toolbar, editor, code copy controls, and syntax highlighting are
-omitted. If background tints are missing, enable **Background graphics** or **Print backgrounds**
-in the browser's print settings.
+Classic prints in grayscale. The toolbar, editor, table of contents, code copy controls, and
+syntax highlighting are omitted. If background tints are missing, enable **Background graphics**
+or **Print backgrounds** in the browser's print settings.
 Printed tables wrap at word boundaries rather than splitting words to squeeze columns. Very
 wide tables may need landscape orientation or a smaller print scale to fit the paper.
 

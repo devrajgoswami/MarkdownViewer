@@ -190,4 +190,5 @@ The preview sanitizes rendered HTML for safety.
 2. Drag the divider to adjust the editor and preview.
 3. Change the mode or color theme.
 4. Click **Copy code** on a fenced code block.
-5. Choose **Print** to preview the printable document.
+5. Select **Contents** to jump to a heading. Check **Keep visible** to dock the outline while reading.
+6. Choose **Print** to preview the printable document.

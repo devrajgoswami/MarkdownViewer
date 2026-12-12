@@ -16,6 +16,12 @@ const FILE_TYPES = [
 
 const editor = document.getElementById("editor");
 const preview = document.getElementById("preview");
+const tocToggle = document.getElementById("toc-toggle");
+const tocPanel = document.getElementById("toc-panel");
+const tocPin = document.getElementById("toc-pin");
+const tocList = document.getElementById("toc-list");
+const tocEmpty = document.getElementById("toc-empty");
+const viewerIds = new Set(Array.from(document.querySelectorAll("[id]"), (element) => element.id));
 const codeActionsTemplate = document.getElementById("code-actions-template");
 const fileInput = document.getElementById("file-input");
 const fileNameLabel = document.getElementById("file-name");
@@ -89,7 +95,61 @@ function enhanceCodeBlock(code) {
 function render() {
   const content = DOMPurify.sanitize(marked.parse(editor.value), { RETURN_DOM_FRAGMENT: true });
   content.querySelectorAll(".fenced-code > pre > code").forEach(enhanceCodeBlock);
+  renderToc(content);
   preview.replaceChildren(content);
+}
+
+function renderToc(content) {
+  const entries = document.createDocumentFragment();
+  const anchors = new Map();
+  for (const element of content.querySelectorAll("[id]")) {
+    if (!anchors.has(element.id)) anchors.set(element.id, element);
+  }
+
+  const parents = [];
+  for (const heading of content.querySelectorAll("h1, h2, h3, h4, h5, h6")) {
+    if (heading.closest("[hidden]")) continue;
+    const title = heading.textContent.trim() || heading.querySelector("img[alt]")?.alt.trim();
+    if (!title) continue;
+
+    if (!heading.id || anchors.get(heading.id) !== heading || viewerIds.has(heading.id)) {
+      const slug = title.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+      const base = `heading-${slug || "section"}`;
+      let id = base;
+      for (let suffix = 2; anchors.has(id) || viewerIds.has(id); suffix++) id = `${base}-${suffix}`;
+      anchors.set(id, heading);
+      heading.id = id;
+    }
+    if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+
+    const link = document.createElement("a");
+    link.href = `#${encodeURIComponent(heading.id)}`;
+    link.textContent = title;
+    const item = document.createElement("li");
+    item.append(link);
+
+    const level = Number(heading.tagName[1]);
+    while (parents.at(-1)?.level >= level) parents.pop();
+    const parent = parents.at(-1);
+    if (parent) {
+      if (!parent.children) {
+        parent.children = document.createElement("ul");
+        parent.item.append(parent.children);
+      }
+      parent.children.append(item);
+    } else {
+      entries.append(item);
+    }
+    parents.push({ level, item, children: null });
+  }
+
+  tocEmpty.hidden = entries.hasChildNodes();
+  tocList.replaceChildren(entries);
+}
+
+function setTocOpen(open) {
+  tocPanel.hidden = !open;
+  tocToggle.setAttribute("aria-expanded", String(open));
 }
 
 function updateStatus() {
@@ -382,6 +442,18 @@ document.getElementById("save-file-as").addEventListener("click", saveFileAs);
 document.getElementById("close-file").addEventListener("click", closeFile);
 document.getElementById("print").addEventListener("click", () => window.print());
 
+tocToggle.addEventListener("click", () => {
+  const open = tocPanel.hidden;
+  setTocOpen(open);
+  if (open) tocPin.focus();
+});
+
+tocList.addEventListener("click", (e) => {
+  if (!tocPin.checked && e.target.closest("a") && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+    setTocOpen(false);
+  }
+});
+
 recentToggle.addEventListener("click", () => {
   if (recentMenu.hidden) openRecentMenu();
   else closeRecentMenu();
@@ -395,6 +467,9 @@ clearRecentButton.addEventListener("click", async () => {
 
 document.addEventListener("click", (e) => {
   if (!recentMenu.hidden && !e.target.closest(".recent")) closeRecentMenu();
+  if (!tocPanel.hidden && !tocPin.checked && !tocPanel.contains(e.target) && !tocToggle.contains(e.target)) {
+    setTocOpen(false);
+  }
 });
 
 fileInput.addEventListener("change", async () => {
@@ -512,6 +587,12 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !recentMenu.hidden) {
     closeRecentMenu();
     recentToggle.focus();
+    return;
+  }
+  if (e.key === "Escape" && !tocPanel.hidden && !tocPin.checked) {
+    const restoreFocus = tocPanel.contains(document.activeElement);
+    setTocOpen(false);
+    if (restoreFocus) tocToggle.focus();
     return;
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {

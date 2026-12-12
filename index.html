@@ -37,6 +37,7 @@
       <button id="save-file" type="button" title="Save (Ctrl+S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg><span>Save</span></button>
       <button id="save-file-as" type="button" title="Save as a new file (Ctrl+Shift+S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v4"/><path d="M17 21v-6m-3 3h6M7 3v5h8"/></svg><span>Save As</span></button>
       <button id="close-file" type="button" title="Close the current document"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h6"/><path d="M14 2v6h6M17 16l5 5m0-5-5 5"/></svg><span>Close</span></button>
+      <button id="toc-toggle" type="button" title="Show or hide the table of contents" aria-expanded="false" aria-controls="toc-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Contents</span></button>
       <button id="print" type="button" title="Print the rendered document or save it as PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6zM17 11h1"/></svg><span>Print</span></button>
       <button id="toggle-editor" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M11 4v16"/></svg><span class="button-label">Hide editor</span></button>
       <button id="toggle-mode" type="button" title="Switch between Light, Dark, and Auto modes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg><span class="button-label">Mode: Auto</span></button>
@@ -58,7 +59,17 @@
   <main id="main">
     <textarea id="editor" spellcheck="false" aria-label="Markdown source"></textarea>
         <div id="splitter" role="separator" tabindex="0" aria-controls="editor" aria-orientation="vertical" aria-label="Resize editor and preview" aria-valuemin="15" aria-valuemax="85" aria-valuenow="50" title="Drag to resize. Double-click to reset."></div>
-    <article id="preview" class="markdown-body" aria-label="Rendered preview"></article>
+    <div id="preview-pane">
+      <nav id="toc-panel" aria-labelledby="toc-title" hidden>
+        <div class="toc-header">
+          <strong id="toc-title">Table of contents</strong>
+          <label><input id="toc-pin" type="checkbox" /> Keep visible</label>
+        </div>
+        <ul id="toc-list"></ul>
+        <p id="toc-empty">No headings in this document.</p>
+      </nav>
+      <article id="preview" class="markdown-body" aria-label="Rendered preview"></article>
+    </div>
   </main>
 
   <div id="drop-overlay" hidden>Drop a Markdown file to open it</div>
