@@ -24,3 +24,8 @@ $RECYCLE.BIN/
 
 # Built Visual Studio Code Extensions
 *.vsix
+
+# Test dependencies and output
+node_modules/
+playwright-report/
+test-results/

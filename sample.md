@@ -60,14 +60,26 @@ Task list:
 
 ## Links and images
 
-This is a [reference-style link][syntax-guide]. Images use the same familiar Markdown syntax:
+This is a [reference-style link][syntax-guide]. Images use the same familiar Markdown syntax.
+
+### Local images (embedded)
+
+These two PNGs are stored in this Markdown file, so they don't need a separate file or a network request.
+
+![Three colored tiles][local-tiles] ![Four palette swatches][local-palette]
+
+### External images
+
+These two PNGs are hosted by [Placehold](https://placehold.co/). Choose **Load remote images**
+to display them when you have an internet connection.
 
 ![Placeholder image illustrating a preview](https://placehold.co/640x180/png?text=Markdown+Preview "An example remote image")
 
-The sample image is hosted by [Placehold](https://placehold.co/). External images require an
-internet connection.
+![External sample badge](https://placehold.co/160x48/0969da/ffffff/png?text=External+PNG "A second remote image")
 
 [syntax-guide]: https://www.markdownguide.org/basic-syntax/ "Basic syntax reference"
+[local-tiles]: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAIAAABiouoDAAAAbUlEQVR4nO3QMQ2AMBCG0QpBAk4QgB8cMNUC6jrB1AUBpJ0utMNLvvnuz0vlqeqUhi+YPECAAP0HtOxHSK1naz5Dat2/ry0kQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECNDsQPoGCBAgQHUg0Au6TE7YEf7DzgAAAABJRU5ErkJggg==
+[local-palette]: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAIAAABiouoDAAAAc0lEQVR4nO3QMQ2AMBRF0XphZMUJBvAAQUE94AshbExdEEBK8hfa4SR3fnk56bqLPkrNH3QeIECA/gMa5jVUbXTct1C1nWPJoWo7Z55CAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIB6B9I7QIAAASoNgR6EfoiY6SBxKQAAAABJRU5ErkJggg==
 
 ## Tables
 
