@@ -20,8 +20,12 @@ before it appears in the preview.
 - On wide screens, the editor and preview sit side by side. On narrow screens, they stack.
   Select **Hide editor** to fill the browser window below the toolbar with the preview, or
   **Show editor** to return to the editing layout.
-- Use the **Theme** button to cycle through **Light**, **Dark**, and **Auto**. Auto follows your
-  system appearance, and your selected mode is remembered in the browser.
+- Use the **Mode** button to cycle through **Light**, **Dark**, and **Auto**. Auto follows your
+  system appearance.
+- Choose **Classic**, **Ocean**, **Forest**, **Sunset**, or **Lavender** from the **Theme** dropdown.
+  Color themes change the toolbar, backgrounds, links, and Markdown accents independently of
+  the mode. Every theme works in light and dark mode, including Auto. Classic retains the original
+  neutral appearance and is the default. Both selections are remembered across relaunches.
 
 ## File controls
 

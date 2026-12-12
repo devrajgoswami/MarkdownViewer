@@ -1,7 +1,9 @@
 const DOCUMENT_KEY = "markdown-viewer:document";
-const THEME_KEY = "markdown-viewer:theme";
-const THEMES = ["light", "dark", "auto"];
-const THEME_LABELS = { light: "Light", dark: "Dark", auto: "Auto" };
+const MODE_KEY = "markdown-viewer:theme";
+const MODES = ["light", "dark", "auto"];
+const MODE_LABELS = { light: "Light", dark: "Dark", auto: "Auto" };
+const PALETTE_KEY = "markdown-viewer:palette";
+const PALETTES = ["classic", "ocean", "forest", "sunset", "lavender"];
 const DEFAULT_NAME = "Untitled.md";
 const FILE_TYPES = [
   { description: "Markdown", accept: { "text/markdown": [".md", ".markdown"] } },
@@ -13,7 +15,8 @@ const preview = document.getElementById("preview");
 const fileInput = document.getElementById("file-input");
 const fileNameLabel = document.getElementById("file-name");
 const toggleEditorButton = document.getElementById("toggle-editor");
-const themeButton = document.getElementById("toggle-theme");
+const modeButton = document.getElementById("toggle-mode");
+const colorThemeSelect = document.getElementById("color-theme");
 const main = document.getElementById("main");
 const overlay = document.getElementById("drop-overlay");
 const recentToggle = document.getElementById("recent-toggle");
@@ -289,10 +292,20 @@ async function saveFile() {
   }
 }
 
-function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  themeButton.textContent = `Theme: ${THEME_LABELS[theme]}`;
-  localStorage.setItem(THEME_KEY, theme);
+function applyMode(mode) {
+  document.documentElement.dataset.theme = mode;
+  modeButton.querySelector(".button-label").textContent = `Mode: ${MODE_LABELS[mode]}`;
+  localStorage.setItem(MODE_KEY, mode);
+}
+
+function applyPalette(palette) {
+  document.documentElement.dataset.palette = palette;
+  colorThemeSelect.value = palette;
+  try {
+    localStorage.setItem(PALETTE_KEY, palette);
+  } catch (err) {
+    console.warn("Could not remember the selected color theme.", err);
+  }
 }
 
 editor.addEventListener("input", () => {
@@ -333,12 +346,16 @@ fileInput.addEventListener("change", async () => {
 
 toggleEditorButton.addEventListener("click", () => {
   const hidden = main.classList.toggle("preview-only");
-  toggleEditorButton.textContent = hidden ? "Show editor" : "Hide editor";
+  toggleEditorButton.querySelector(".button-label").textContent = hidden ? "Show editor" : "Hide editor";
 });
 
-themeButton.addEventListener("click", () => {
+modeButton.addEventListener("click", () => {
   const current = document.documentElement.dataset.theme;
-  applyTheme(THEMES[(THEMES.indexOf(current) + 1) % THEMES.length]);
+  applyMode(MODES[(MODES.indexOf(current) + 1) % MODES.length]);
+});
+
+colorThemeSelect.addEventListener("change", () => {
+  applyPalette(colorThemeSelect.value);
 });
 
 document.addEventListener("keydown", (e) => {
@@ -386,6 +403,7 @@ window.addEventListener("drop", async (e) => {
   addToHistory({ file });
 });
 
-applyTheme(THEMES.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : "auto");
+applyMode(MODES.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : "auto");
+applyPalette(PALETTES.includes(document.documentElement.dataset.palette) ? document.documentElement.dataset.palette : "classic");
 const remembered = readRememberedDocument();
 setDocument(remembered?.content ?? "", remembered?.name ?? null, null, remembered?.dirty);
