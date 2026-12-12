@@ -191,4 +191,5 @@ The preview sanitizes rendered HTML for safety.
 3. Change the mode or color theme.
 4. Click **Copy code** on a fenced code block.
 5. Select **Contents** to jump to a heading. Check **Keep visible** to dock the outline while reading.
-6. Choose **Print** to preview the printable document.
+6. Press **Ctrl+F** to find text, then try **Replace** or **Replace all**.
+7. Choose **Print** to preview the printable document.

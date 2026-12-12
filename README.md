@@ -25,6 +25,15 @@ for syntax coloring; code remains readable if that library is unavailable.
 - Select **Contents** to open a live outline of the preview headings. Select a heading to jump
   to it. Check **Keep visible** to dock the outline above the preview and leave it open as you
   read. Select **Contents** again to hide it.
+- Select **Find** or press `Ctrl+F` (`Cmd+F`) to search the Markdown source. Every match is
+  highlighted in the editor and the current one is outlined. Press **Enter** or **Shift+Enter**
+  (or `F3`/`Shift+F3`) to move between matches. Type a replacement and select **Replace** to change
+  the current match, or **Replace all** (`Ctrl+Enter` in the replace box) to change every match.
+  Turn on **Match case**, **Whole word**, or **Regex** to refine the search; regex replacements can
+  use `$1`, `$<name>`, and `$&`. Replacements can be undone with `Ctrl+Z`. `Ctrl+H`
+  (`Cmd+Option+F`) opens the bar with the replace box focused, and **Escape** closes it. While the
+  editor is hidden, `Ctrl+F` uses the browser's own find to search the rendered preview; the
+  **Find** button shows the editor first.
 - On wide screens, the editor and preview sit side by side. On narrow screens, they stack.
   Drag the divider between them to resize the panes. When the divider has focus, the arrow keys
   move it (hold Shift for larger steps), **Home**/**End** jump to the limits, and **Enter** or a

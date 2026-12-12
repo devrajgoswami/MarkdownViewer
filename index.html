@@ -37,6 +37,7 @@
       <button id="save-file" type="button" title="Save (Ctrl+S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg><span>Save</span></button>
       <button id="save-file-as" type="button" title="Save as a new file (Ctrl+Shift+S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v4"/><path d="M17 21v-6m-3 3h6M7 3v5h8"/></svg><span>Save As</span></button>
       <button id="close-file" type="button" title="Close the current document"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h6"/><path d="M14 2v6h6M17 16l5 5m0-5-5 5"/></svg><span>Close</span></button>
+            <button id="find-toggle" type="button" title="Find and replace in the Markdown source (Ctrl+F, Ctrl+H)" aria-expanded="false" aria-controls="find-bar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Find</span></button>
       <button id="toc-toggle" type="button" title="Show or hide the table of contents" aria-expanded="false" aria-controls="toc-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Contents</span></button>
       <button id="print" type="button" title="Print the rendered document or save it as PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6zM17 11h1"/></svg><span>Print</span></button>
       <button id="toggle-editor" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M11 4v16"/></svg><span class="button-label">Hide editor</span></button>
@@ -57,8 +58,32 @@
   </header>
 
   <main id="main">
-    <textarea id="editor" spellcheck="false" aria-label="Markdown source"></textarea>
-        <div id="splitter" role="separator" tabindex="0" aria-controls="editor" aria-orientation="vertical" aria-label="Resize editor and preview" aria-valuemin="15" aria-valuemax="85" aria-valuenow="50" title="Drag to resize. Double-click to reset."></div>
+    <div id="editor-pane">
+      <div id="find-bar" role="search" aria-label="Find and replace" hidden>
+        <div class="find-row">
+          <input id="find-input" type="text" placeholder="Find" aria-label="Find" aria-describedby="find-count" spellcheck="false" autocomplete="off" />
+          <span id="find-count" role="status"></span>
+          <button id="find-prev" type="button" title="Previous match (Shift+Enter)" aria-label="Previous match"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
+          <button id="find-next" type="button" title="Next match (Enter)" aria-label="Next match"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <button id="find-close" type="button" title="Close (Escape)" aria-label="Close find and replace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <div class="find-row">
+          <input id="replace-input" type="text" placeholder="Replace" aria-label="Replace with" spellcheck="false" autocomplete="off" />
+          <button id="replace-one" type="button" title="Replace the current match (Enter)">Replace</button>
+          <button id="replace-all" type="button" title="Replace all matches (Ctrl+Enter)">Replace all</button>
+        </div>
+        <div class="find-options">
+          <label><input id="find-case" type="checkbox" /> Match case</label>
+          <label><input id="find-word" type="checkbox" /> Whole word</label>
+          <label><input id="find-regex" type="checkbox" /> Regex</label>
+        </div>
+      </div>
+      <div id="editor-surface">
+        <div id="editor-highlights" aria-hidden="true"></div>
+        <textarea id="editor" spellcheck="false" aria-label="Markdown source"></textarea>
+      </div>
+    </div>
+    <div id="splitter" role="separator" tabindex="0" aria-controls="editor" aria-orientation="vertical" aria-label="Resize editor and preview" aria-valuemin="15" aria-valuemax="85" aria-valuenow="50" title="Drag to resize. Double-click to reset."></div>
     <div id="preview-pane">
       <nav id="toc-panel" aria-labelledby="toc-title" hidden>
         <div class="toc-header">
