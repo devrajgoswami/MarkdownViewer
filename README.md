@@ -18,6 +18,10 @@ before it appears in the preview.
 - Type or paste Markdown in the editor. The preview updates as you type and supports headings,
   links, images, tables, task lists, blockquotes, and fenced code blocks.
 - On wide screens, the editor and preview sit side by side. On narrow screens, they stack.
+  Drag the divider between them to resize the panes. When the divider has focus, the arrow keys
+  move it (hold Shift for larger steps), **Home**/**End** jump to the limits, and **Enter** or a
+  double-click resets an even split. The split position and whether the editor is hidden are
+  remembered across relaunches.
   Select **Hide editor** to fill the browser window below the toolbar with the preview, or
   **Show editor** to return to the editing layout.
 - Use the **Mode** button to cycle through **Light**, **Dark**, and **Auto**. Auto follows your

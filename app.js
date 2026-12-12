@@ -4,6 +4,10 @@ const MODES = ["light", "dark", "auto"];
 const MODE_LABELS = { light: "Light", dark: "Dark", auto: "Auto" };
 const PALETTE_KEY = "markdown-viewer:palette";
 const PALETTES = ["classic", "ocean", "forest", "sunset", "lavender"];
+const LAYOUT_KEY = "markdown-viewer:layout";
+const SPLIT_MIN = 15;
+const SPLIT_MAX = 85;
+const SPLIT_DEFAULT = 50;
 const DEFAULT_NAME = "Untitled.md";
 const FILE_TYPES = [
   { description: "Markdown", accept: { "text/markdown": [".md", ".markdown"] } },
@@ -18,6 +22,8 @@ const toggleEditorButton = document.getElementById("toggle-editor");
 const modeButton = document.getElementById("toggle-mode");
 const colorThemeSelect = document.getElementById("color-theme");
 const main = document.getElementById("main");
+const splitter = document.getElementById("splitter");
+const stackedQuery = window.matchMedia("(max-width: 800px)");
 const overlay = document.getElementById("drop-overlay");
 const recentToggle = document.getElementById("recent-toggle");
 const recentMenu = document.getElementById("recent-menu");
@@ -349,9 +355,100 @@ fileInput.addEventListener("change", async () => {
 });
 
 toggleEditorButton.addEventListener("click", () => {
-  const hidden = main.classList.toggle("preview-only");
-  toggleEditorButton.querySelector(".button-label").textContent = hidden ? "Show editor" : "Hide editor";
+  setEditorHidden(!main.classList.contains("preview-only"));
+  rememberLayout();
 });
+
+function readLayout() {
+  try {
+    const layout = JSON.parse(localStorage.getItem(LAYOUT_KEY));
+    return layout && typeof layout === "object" ? layout : {};
+  } catch {
+    return {};
+  }
+}
+
+function rememberLayout() {
+  try {
+    localStorage.setItem(LAYOUT_KEY, JSON.stringify({ split: splitSize, editorHidden: main.classList.contains("preview-only") }));
+  } catch (err) {
+    console.warn("Could not remember the layout.", err);
+  }
+}
+
+function setEditorHidden(hidden) {
+  main.classList.toggle("preview-only", hidden);
+  toggleEditorButton.querySelector(".button-label").textContent = hidden ? "Show editor" : "Hide editor";
+}
+
+let splitSize = SPLIT_DEFAULT;
+
+function setSplit(percent) {
+  splitSize = Math.round(Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, percent)) * 10) / 10;
+  main.style.setProperty("--editor-size", `${splitSize}%`);
+  splitter.setAttribute("aria-valuenow", String(Math.round(splitSize)));
+}
+
+function updateSplitterOrientation() {
+  splitter.setAttribute("aria-orientation", stackedQuery.matches ? "horizontal" : "vertical");
+}
+
+function splitFromPointer(e) {
+  const rect = main.getBoundingClientRect();
+  const stacked = stackedQuery.matches;
+  const offset = stacked ? e.clientY - rect.top : e.clientX - rect.left;
+  const total = stacked ? rect.height : rect.width;
+  if (total > 0) setSplit((offset / total) * 100);
+}
+
+splitter.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  splitter.setPointerCapture(e.pointerId);
+  splitter.classList.add("dragging");
+  main.classList.add("resizing");
+  splitter.focus();
+});
+
+splitter.addEventListener("pointermove", (e) => {
+  if (splitter.hasPointerCapture(e.pointerId)) splitFromPointer(e);
+});
+
+function endDrag(e) {
+  if (!splitter.classList.contains("dragging")) return;
+  if (splitter.hasPointerCapture(e.pointerId)) splitter.releasePointerCapture(e.pointerId);
+  splitter.classList.remove("dragging");
+  main.classList.remove("resizing");
+  rememberLayout();
+}
+
+splitter.addEventListener("pointerup", endDrag);
+splitter.addEventListener("pointercancel", endDrag);
+splitter.addEventListener("lostpointercapture", endDrag);
+
+splitter.addEventListener("dblclick", () => {
+  setSplit(SPLIT_DEFAULT);
+  rememberLayout();
+});
+
+splitter.addEventListener("keydown", (e) => {
+  const step = e.shiftKey ? 10 : 2;
+  const stacked = stackedQuery.matches;
+  const decrease = stacked ? "ArrowUp" : "ArrowLeft";
+  const increase = stacked ? "ArrowDown" : "ArrowRight";
+  let next;
+  if (e.key === decrease) next = splitSize - step;
+  else if (e.key === increase) next = splitSize + step;
+  else if (e.key === "Home") next = SPLIT_MIN;
+  else if (e.key === "End") next = SPLIT_MAX;
+  else if (e.key === "Enter") next = SPLIT_DEFAULT;
+  else return;
+  e.preventDefault();
+  setSplit(next);
+  rememberLayout();
+});
+
+stackedQuery.addEventListener("change", updateSplitterOrientation);
 
 modeButton.addEventListener("click", () => {
   const current = document.documentElement.dataset.theme;
@@ -409,5 +506,9 @@ window.addEventListener("drop", async (e) => {
 
 applyMode(MODES.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : "auto");
 applyPalette(PALETTES.includes(document.documentElement.dataset.palette) ? document.documentElement.dataset.palette : "classic");
+const layout = readLayout();
+setSplit(Number.isFinite(layout.split) ? layout.split : SPLIT_DEFAULT);
+setEditorHidden(layout.editorHidden === true);
+updateSplitterOrientation();
 const remembered = readRememberedDocument();
 setDocument(remembered?.content ?? "", remembered?.name ?? null, null, remembered?.dirty);

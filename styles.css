@@ -267,17 +267,40 @@ button:focus-visible, select:focus-visible {
 main {
   flex: 1;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, var(--editor-size, 50%)) 7px minmax(0, 1fr);
   min-height: 0;
 }
 
 main.preview-only { grid-template-columns: 1fr; }
-main.preview-only #editor { display: none; }
+main.preview-only #editor,
+main.preview-only #splitter { display: none; }
+
+#splitter {
+  cursor: col-resize;
+  touch-action: none;
+  background: var(--border);
+  background-clip: content-box;
+  padding: 0 3px;
+}
+
+#splitter:hover,
+#splitter:focus-visible,
+#splitter.dragging {
+  background: var(--link);
+  background-clip: border-box;
+  padding: 0;
+  outline: none;
+}
+
+main.resizing { cursor: col-resize; user-select: none; }
+main.resizing #editor,
+main.resizing #preview { pointer-events: none; }
 
 #editor {
   resize: none;
   border: none;
-  border-right: 1px solid var(--border);
+  min-width: 0;
+  min-height: 0;
   padding: 1rem;
   font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
   font-size: 14px;
@@ -294,8 +317,12 @@ main.preview-only #editor { display: none; }
 }
 
 @media (max-width: 800px) {
-  main { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
-  #editor { border-right: none; border-bottom: 1px solid var(--border); }
+  main {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, var(--editor-size, 50%)) 7px minmax(0, 1fr);
+  }
+  #splitter { cursor: row-resize; padding: 3px 0; }
+  main.resizing { cursor: row-resize; }
   main.preview-only { grid-template-rows: 1fr; }
 }
 
@@ -358,7 +385,7 @@ main.preview-only #editor { display: none; }
 
   html, body { height: auto; }
   body, main { display: block; }
-  body > header, #editor, #drop-overlay { display: none; }
+  body > header, #editor, #splitter, #drop-overlay { display: none; }
 
   #preview {
     -webkit-print-color-adjust: exact;
