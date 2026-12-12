@@ -247,13 +247,16 @@ async function writeToHandle(handle) {
   await writable.close();
 }
 
-function downloadFile(name) {
-  const blob = new Blob([editor.value], { type: "text/markdown" });
+function downloadFile(name, blob) {
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(link.href);
+  const url = URL.createObjectURL(blob);
+  try {
+    link.href = url;
+    link.download = name;
+    link.click();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 }
 
 async function saveFileAs() {
@@ -268,7 +271,7 @@ async function saveFileAs() {
       const name = prompt("Save as:", suggestedName);
       if (!name) return;
       fileName = /\.(md|markdown|txt)$/i.test(name) ? name : `${name}.md`;
-      downloadFile(fileName);
+      downloadFile(fileName, new Blob([editor.value], { type: "text/markdown" }));
     }
     dirty = false;
     updateStatus();
@@ -322,6 +325,7 @@ document.getElementById("open-file").addEventListener("click", openFile);
 document.getElementById("save-file").addEventListener("click", saveFile);
 document.getElementById("save-file-as").addEventListener("click", saveFileAs);
 document.getElementById("close-file").addEventListener("click", closeFile);
+document.getElementById("print").addEventListener("click", () => window.print());
 
 recentToggle.addEventListener("click", () => {
   if (recentMenu.hidden) openRecentMenu();

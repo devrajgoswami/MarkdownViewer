@@ -37,10 +37,18 @@ before it appears in the preview.
 | **Save** | Writes to the current file when the browser has a writable file handle; otherwise acts like **Save As**. Shortcut: `Ctrl+S` or `Cmd+S`. |
 | **Save As** | Saves to a new name or location and makes that the current document. Shortcut: `Ctrl+Shift+S` or `Cmd+Shift+S`. |
 | **Close** | Clears the editor and preview back to a blank `Untitled.md`. It does not delete the file from disk or close the browser tab. |
+| **Print** | Opens the browser's print dialog with only the rendered document. Choose **Save as PDF** as the destination if available. |
 
 A dot next to the filename marks unsaved edits. If **New**, **Open**, **Close**, or a file drop
 would discard edits, the viewer asks for confirmation. Cancel to keep editing. The browser may
 also warn before you leave the page.
+
+Print includes unsaved edits without changing the open Markdown file or its save status. It uses
+the selected theme's light colors for headings, links, quotes, code, and tables on a white page.
+Classic prints in grayscale. The toolbar and editor are omitted. If background tints are missing,
+enable **Background graphics** or **Print backgrounds** in the browser's print settings.
+Printed tables wrap at word boundaries rather than splitting words to squeeze columns. Very
+wide tables may need landscape orientation or a smaller print scale to fit the paper.
 
 ### Browser differences when saving
 

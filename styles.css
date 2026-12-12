@@ -342,3 +342,34 @@ main.preview-only #editor { display: none; }
   pointer-events: none;
 }
 #drop-overlay[hidden] { display: none; }
+
+@media print {
+  :root:root {
+    color-scheme: light;
+    --fg: #111;
+    --fg-muted: #333;
+    --bg: #fff;
+    --bg-subtle: var(--palette-light-subtle, #fff);
+    --code-bg: var(--palette-light-subtle, transparent);
+    --border: var(--palette-light-border, #999);
+    --border-muted: var(--palette-light-border, #ccc);
+    --link: var(--palette-light-link, #111);
+  }
+
+  html, body { height: auto; }
+  body, main { display: block; }
+  body > header, #editor, #drop-overlay { display: none; }
+
+  #preview {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    overflow: visible;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+  .markdown-body pre { white-space: pre-wrap; overflow: visible; }
+  .markdown-body table { overflow-wrap: normal; }
+  .markdown-body :is(h1, h2, h3, h4, h5, h6) { break-after: avoid; }
+  .markdown-body :is(img, tr) { break-inside: avoid; }
+  .markdown-body a { text-decoration: underline; }
+}
