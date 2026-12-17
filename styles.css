@@ -311,16 +311,50 @@ main.resizing #preview-pane { pointer-events: none; }
   background: var(--bg);
 }
 
+#editor-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.5rem;
+  padding: 0.45rem 1rem;
+  color: var(--fg-muted);
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-muted);
+  font-size: 0.75rem;
+}
+
+.editor-label {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.editor-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.editor-status::before {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: light-dark(#1a7f37, #3fb950);
+  content: "";
+}
+
 #editor-surface { position: relative; flex: 1; min-height: 0; }
+#editor-surface:focus-within {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--link) 65%, transparent);
+}
 
 /* The highlight layer must lay out text exactly like the textarea above it. */
 #editor, #editor-highlights {
   margin: 0;
   border: none;
-  padding: 1rem;
+  padding: 1.15rem 1.25rem;
   font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 0.9rem;
+  line-height: 1.65;
   letter-spacing: normal;
   tab-size: 8;
   white-space: pre-wrap;
@@ -338,9 +372,13 @@ main.resizing #preview-pane { pointer-events: none; }
   outline: none;
   color: var(--fg);
   background: transparent;
+  caret-color: var(--link);
 }
 
-#editor:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+#editor:focus-visible { outline: none; }
+#editor::selection {
+  background: color-mix(in srgb, var(--link) 28%, transparent);
+}
 
 #editor-highlights {
   position: absolute;
